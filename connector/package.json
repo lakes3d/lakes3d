@@ -1,0 +1,20 @@
+{
+  "name": "lakes-3d-connector",
+  "private": true,
+  "license": "MIT",
+  "version": "0.1.0",
+  "description": "Lets an AI assistant plan walking routes on Lakes 3D's own offline path network (MCP server).",
+  "type": "module",
+  "bin": {
+    "lakes-3d-connector": "server.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  // Cloudflare hosting: the app as static files, the map files from R2 (see hosting/worker.js).
+  // Deploy: build the app (npm run build in app/), then `wrangler deploy` with CLOUDFLARE_ACCOUNT_ID set.
+  "name": "lakes-3d",
+  "main": "hosting/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // the public address (the domain is in the same Cloudflare account)
+  "routes": [{ "pattern": "lakes3d.uk", "custom_domain": true }],
+  "assets": {
+    "directory": "app/dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/tiles/*", "/tile/*", "/mcp"]
+  },
+  "r2_buckets": [{ "binding": "MAP", "bucket_name": "lakes-3d-map" }]
+}

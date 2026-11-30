@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#161a19" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>Lakes 3D: free offline 3D map of the Lake District</title>
+    <meta name="description" content="A free 3D map of the Lake District fells that works with no signal. Plan walks on real paths and see how steep they are." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lakes 3D" />
+    <meta property="og:title" content="Lakes 3D" />
+    <meta property="og:description" content="A free 3D map of the Lake District fells that works with no signal." />
+    <meta property="og:image" content="/brand/social-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Lakes 3D logo" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-fell" viewBox="0 0 24 24"><path d="M3 18l6-11 4 6 2-3 6 8z" /></symbol>
+        <symbol id="i-north" viewBox="0 0 24 24"><path d="M12 3l5 18-5-4-5 4z" /></symbol>
+        <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" /></symbol>
+        <symbol id="i-route" viewBox="0 0 24 24"><path d="M5 20V9l5 3 4-7 5 3" /><path d="M5 20h.01M19 8h.01" stroke-width="4" /></symbol>
+        <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" /></symbol>
+        <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-3" /></symbol>
+        <symbol id="i-paths" viewBox="0 0 24 24"><path d="M4 20c0-8 6-6 8-10s4-6 8-6" stroke-dasharray="3 3.4" /></symbol>
+        <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2" /></symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16" /></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+        <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" /></symbol>
+        <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4" /></symbol>
+        <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z" /></symbol>
+        <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></symbol>
+        <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" stroke-width="2.4" /></symbol>
+        <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" /><circle cx="12" cy="12" r="2" fill="currentColor" /><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" /></symbol>
+        <symbol id="i-notes" viewBox="0 0 24 24"><path d="M3 19c4-1 5-7 9-8s5 3 9 1" /><path d="M12 3a3.2 3.2 0 0 1 3.2 3.2c0 2.3-3.2 5-3.2 5s-3.2-2.7-3.2-5A3.2 3.2 0 0 1 12 3z" /></symbol>
+        <symbol id="i-bin" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" /></symbol>
+      </defs>
+    </svg>
+
+    <div id="map"></div>
+
+    <!-- shown from the very first frame until the map has drawn (src/main.js hides it) -->
+    <div id="splash" aria-hidden="true">
+      <img src="/brand/lockup.svg" alt="" width="200" height="48" />
+      <span class="splash-bar"><i></i></span>
+    </div>
+
+    <!-- top-left: the menu button, then the offline status (swapped for a hint while planning) -->
+    <button id="menu-btn" class="p menu-btn" type="button" aria-haspopup="dialog" aria-label="Menu" title="Menu">
+      <svg class="i"><use href="#i-menu" /></svg>
+    </button>
+    <button id="status" class="p chip" type="button" aria-haspopup="dialog">
+      <span id="status-dot" class="dot"></span><span id="status-text">Loading…</span>
+    </button>
+    <p id="hint" class="p chip" hidden>Tap the map to add points</p>
+
+    <!-- right: view controls -->
+    <div class="rail p" role="group" aria-label="Map tools">
+      <button id="search-btn" type="button" aria-haspopup="dialog" aria-label="Search places" title="Search places">
+        <svg class="i"><use href="#i-search" /></svg>
+      </button>
+      <button id="toggle3d" type="button" aria-pressed="true" aria-label="3D view" title="3D view">
+        <svg class="i"><use href="#i-fell" /></svg>
+      </button>
+      <button id="photo" type="button" aria-pressed="false" aria-label="Photo view" title="Photo view">
+        <svg class="i"><use href="#i-photo" /></svg>
+      </button>
+      <button id="locate" type="button" aria-pressed="false" aria-label="Show where I am" title="Where am I?">
+        <svg class="i"><use href="#i-gps" /></svg>
+      </button>
+      <button id="north" type="button" aria-label="Face north" title="Face north" hidden>
+        <svg class="i" id="north-icon"><use href="#i-north" /></svg>
+      </button>
+    </div>
+
+    <!-- GPS on but the map has been moved away from you -->
+    <button id="back-to-me" type="button" class="p back-to-me" hidden><svg class="i"><use href="#i-gps" /></svg>Back to me</button>
+
+    <!-- GPS on, a route open, and you have wandered off it -->
+    <div id="off-route" class="p off-route" role="status" hidden>
+      <p id="off-text"></p>
+      <div class="off-acts">
+        <button id="off-ignore" type="button" class="plain">Ignore</button>
+        <button id="off-back" type="button" class="go small">Route me back</button>
+      </div>
+    </div>
+
+    <!-- bottom, nothing open: plan a route / saved routes -->
+    <div id="bar" class="p strip bar">
+      <button id="plan" type="button" class="bar-main">
+        <svg class="i"><use href="#i-route" /></svg><span>Plan a route</span>
+      </button>
+      <button id="open-routes" type="button" class="bar-side" aria-haspopup="dialog">
+        <span id="routes-count"></span><svg class="i"><use href="#i-list" /></svg>
+      </button>
+    </div>
+
+    <!-- bottom, planning or viewing a route -->
+    <section id="route" class="p strip" hidden aria-label="Route">
+      <div class="route-head">
+        <button id="rt-name" type="button" class="rt-name" title="Rename route"></button>
+        <button id="rt-save" type="button" class="go small" hidden>Save</button>
+        <button id="rt-expand" type="button" class="icon" aria-expanded="false" aria-label="Show route details" title="Show or hide details">
+          <svg class="i"><use href="#i-up" /></svg>
+        </button>
+        <span class="head-divider" aria-hidden="true"></span>
+        <button id="rt-close" type="button" class="icon" aria-label="Close route" title="Close route">
+          <svg class="i"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <dl class="nums">
+        <div><dt class="sr">Distance</dt><dd><b id="rt-dist">0</b><span id="rt-dist-unit">km</span></dd></div>
+        <div><dt class="sr">Ascent</dt><dd><b id="rt-up">0</b><span>m up</span></dd></div>
+        <div><dt class="sr">Walking time</dt><dd><b id="rt-time">0:00</b><span>h</span></dd></div>
+      </dl>
+      <div id="rt-more-info" hidden>
+        <canvas id="rt-profile" aria-label="Elevation profile, coloured by steepness"></canvas>
+        <ul class="key" id="rt-key"></ul>
+        <dl class="grid2">
+          <div><dt>Descent</dt><dd id="rt-down">–</dd></div>
+          <div><dt>Highest point</dt><dd id="rt-high">–</dd></div>
+          <div><dt>Steepest part</dt><dd id="rt-steep">–</dd></div>
+          <div><dt>Start</dt><dd id="rt-start">–</dd></div>
+          <div id="rt-park-row" class="wide" hidden>
+            <dt>Nearest car park</dt>
+            <dd><span id="rt-park"></span> <a id="rt-park-link" target="_blank" rel="noopener">Directions in Google Maps</a>
+              <small class="park-foot">The map doesn’t record who can park there or what it costs.</small></dd>
+          </div>
+        </dl>
+        <div id="rt-notes-list" hidden>
+          <h3>Worth knowing</h3>
+          <ul class="notes"></ul>
+          <p class="note-foot">From what the map records. Not every scramble or steep drop is marked, so this is not a safety check.</p>
+        </div>
+      </div>
+      <div class="acts" id="acts-plan">
+        <button id="rt-undo" type="button" class="icon" aria-label="Undo"><svg class="i"><use href="#i-undo" /></svg></button>
+        <button id="rt-snap" type="button" class="icon" aria-pressed="true" aria-label="Follow paths" title="Follow paths">
+          <svg class="i"><use href="#i-paths" /></svg>
+        </button>
+        <button id="rt-clear" type="button" class="icon" aria-label="Start again" title="Start again">
+          <svg class="i"><use href="#i-bin" /></svg>
+        </button>
+        <span class="sp"></span>
+        <button id="rt-done" type="button" class="go">Done</button>
+      </div>
+      <div class="acts-ai" id="acts-ai" hidden>
+        <button id="rt-ai" type="button" class="ai-btn" aria-haspopup="dialog">
+          <svg class="i"><use href="#i-route" /></svg><span>Plan with your AI</span><svg class="i chev"><use href="#i-chev" /></svg>
+        </button>
+      </div>
+      <div class="acts" id="acts-view" hidden>
+        <button id="rt-edit" type="button" class="icon" aria-label="Edit route" title="Edit route"><svg class="i"><use href="#i-edit" /></svg></button>
+        <button id="rt-export" type="button" class="icon" aria-label="Share as GPX" title="Share as GPX"><svg class="i"><use href="#i-share" /></svg></button>
+        <button id="rt-delete" type="button" class="icon" aria-label="Delete route" title="Delete route"><svg class="i"><use href="#i-bin" /></svg></button>
+        <button id="rt-notes" type="button" class="toggle" role="switch" aria-checked="true" title="Show or hide notes about the route on the map">
+          <svg class="i"><use href="#i-notes" /></svg><span>Notes</span><span class="state">On</span>
+        </button>
+        <span class="sp"></span>
+        <button id="rt-check" type="button" class="outline" title="Copy this route to check with your AI assistant">Check with AI</button>
+      </div>
+    </section>
+
+    <!-- saved routes -->
+    <dialog id="routes" class="sheet p" aria-labelledby="routes-title">
+      <header>
+        <h2 id="routes-title">Routes</h2>
+        <button type="button" class="icon" data-close aria-label="Close"><svg class="i"><use href="#i-close" /></svg></button>
+      </header>
+      <div class="two">
+        <button id="routes-new" type="button"><svg class="i"><use href="#i-plus" /></svg>New route</button>
+        <button id="routes-gpx" type="button"><svg class="i"><use href="#i-file" /></svg>Open GPX</button>
+      </div>
+      <button id="routes-link" type="button" class="link-row"><svg class="i"><use href="#i-route" /></svg>Paste a route link</button>
+      <ul id="routes-list" class="rows"></ul>
+      <p class="note">Routes are kept on this phone. Nothing is uploaded.</p>
+      <input id="rt-file" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden />
+    </dialog>
+
+    <!-- menu: offline map, credits, safety -->
+    <dialog id="menu" class="sheet p" aria-labelledby="menu-title">
+      <header>
+        <h2 id="menu-title" class="brand"><img src="/brand/lockup.svg" alt="Lakes 3D" width="125" height="30" /></h2>
+        <button type="button" class="icon" data-close aria-label="Close"><svg class="i"><use href="#i-close" /></svg></button>
+      </header>
+      <div class="rows">
+        <div class="row">
+          <div class="t">
+            <b>Offline map</b>
+            <small id="offline-detail"></small>
+            <div class="meter" id="offline-meter" hidden><i id="offline-fill"></i></div>
+          </div>
+          <button id="offline" type="button" class="go small" hidden>Download</button>
+        </div>
+        <div class="row" id="install-row" hidden>
+          <div class="t">
+            <b>Install Lakes 3D</b>
+            <small>Opens like an app and your phone keeps the offline map</small>
+          </div>
+          <button id="install-btn" type="button" class="go small">Install</button>
+          <span id="offline-ok" class="ok" hidden>Up to date</span>
+        </div>
+        <details class="row">
+          <summary><span class="t"><b>Map credits</b><small>OpenStreetMap, Environment Agency, Copernicus</small></span><svg class="i"><use href="#i-chev" /></svg></summary>
+          <p>
+            Paths, place names, known walks and map features © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors,
+            under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.
+            The map, path, place and walk files built from it are offered under the same licence.
+          </p>
+          <p>
+            Terrain: contains public sector information licensed under the
+            <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>,
+            © Environment Agency (LIDAR Composite, 1 m). Close-up ground textures are cut from Environment Agency Vertical Aerial Photography,
+            © Environment Agency copyright and/or database right 2016, under the same licence.
+            Photo view contains modified Copernicus Sentinel data 2022, 2023, 2025 and 2026.
+          </p>
+          <p>
+            Lakes 3D is not affiliated with Ordnance Survey, OpenStreetMap or the Environment Agency.
+            <a href="licences.txt" target="_blank" rel="noopener">All credits and licences</a>, including fonts and code libraries.
+          </p>
+        </details>
+        <details class="row">
+          <summary><span class="t"><b>About and safety</b><small>Not a replacement for a paper map and compass</small></span><svg class="i"><use href="#i-chev" /></svg></summary>
+          <p>
+            Lakes 3D is a free map that works with no signal. Paths come from OpenStreetMap and can be missing, wrong or out of date.
+            Walking times and steepness are estimates, and not every scramble or exposed section is marked.
+          </p>
+          <p>On the fells, carry a paper map and compass and know how to use them. You are responsible for your own route and your own safety.</p>
+          <p>In an emergency call 999 or 112, ask for Police, then Mountain Rescue.</p>
+        </details>
+        <details class="row" id="diag-row">
+          <summary><span class="t"><b>Storage check</b><small>What is saved on this device. Copy it when reporting a problem</small></span><svg class="i"><use href="#i-chev" /></svg></summary>
+          <pre id="diag" class="diag">Checking…</pre>
+          <p><button id="diag-copy" type="button" class="go small">Copy</button></p>
+        </details>
+        <details class="row">
+          <summary><span class="t"><b>Privacy</b><small>No account, no tracking; routes stay on this phone</small></span><svg class="i"><use href="#i-chev" /></svg></summary>
+          <p>
+            There is no account, no tracking and no adverts. Your routes are saved on this device and are never uploaded.
+            Your position is only read when you press the locate button, is used on this device to show your dot, and is never sent anywhere.
+            A route link contains that route's name and points, so anyone you send it to can see the route.
+          </p>
+          <p>
+            The app is hosted on Cloudflare, which handles the technical details of each request (such as IP address) to deliver it.
+            If you plan with an AI assistant, the places and options it sends are used to work out the route and are not stored.
+          </p>
+        </details>
+      </div>
+    </dialog>
+
+    <!-- plan with your own AI assistant (Claude, ChatGPT...) through the Lakes 3D connector -->
+    <dialog id="ai" class="sheet p" aria-labelledby="ai-title">
+      <header>
+        <h2 id="ai-title">Plan with your AI</h2>
+        <button type="button" class="icon" data-close aria-label="Close"><svg class="i"><use href="#i-close" /></svg></button>
+      </header>
+      <p class="ai-lead">Describe the walk you want. Your AI plans it on real paths using Lakes 3D, then you open it here.</p>
+      <label class="sr" for="ai-ask">The walk you want</label>
+      <textarea id="ai-ask" rows="3" maxlength="400" placeholder="A 3 hour walk from Grasmere, nothing too steep, with a café at the end"></textarea>
+      <div class="ai-open">
+        <button id="ai-claude" type="button" class="go">Open in Claude</button>
+        <button id="ai-chatgpt" type="button" class="outline">Open in ChatGPT</button>
+        <button id="ai-copy" type="button" class="plain">Copy for another AI</button>
+      </div>
+      <p class="ai-note">
+        First time? Your AI needs the Lakes 3D connector. If it hasn’t got it, it will tell you how to add it
+        (the address is <code id="ai-url"></code>). Nothing about you is sent to Lakes 3D.
+      </p>
+    </dialog>
+
+    <!-- install: step by step where the browser has no one-tap install (iPhone, iPad, Firefox) -->
+    <dialog id="install" class="sheet p" aria-labelledby="install-title">
+      <header>
+        <h2 id="install-title">Add to your home screen</h2>
+        <button type="button" class="icon" data-close aria-label="Close"><svg class="i"><use href="#i-close" /></svg></button>
+      </header>
+      <div id="install-first" hidden>
+        <p class="install-lead"><b>On iPhone, add Lakes 3D to your home screen first, then download the map inside it.</b>
+          Safari and home-screen apps keep separate storage, so a map saved here in Safari won’t be in the home-screen app, and Safari can clear it if you don’t visit for a while.</p>
+        <button id="install-anyway" type="button" class="plain install-anyway">Download here in Safari anyway</button>
+      </div>
+      <p id="install-why" class="install-lead" hidden>Your map is saved. Add Lakes 3D to your home screen so your phone keeps it, ready for when there’s no signal.</p>
+      <ol id="install-steps" class="install-steps" data-how="ios">
+        <!-- iPhone and iPad, Safari -->
+        <li data-for="ios">Tap <b>Share</b> <svg class="i share" viewBox="0 0 24 24" aria-label="the Share button"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 10H6v11h12V10h-2" /></svg> in the browser bar (at the bottom on iPhone, the top on iPad).</li>
+        <li data-for="ios">Scroll down and tap <b>Add to Home Screen</b> <svg class="i share" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M12 8.5v7M8.5 12h7" /></svg>.</li>
+        <li data-for="ios">Tap <b>Add</b>. Lakes 3D is now on your home screen; open it from there.</li>
+        <!-- iPhone and iPad, Chrome, Edge or Firefox -->
+        <li data-for="ios-other">Tap <b>Share</b> <svg class="i share" viewBox="0 0 24 24" aria-label="the Share button"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 10H6v11h12V10h-2" /></svg> in the address bar.</li>
+        <li data-for="ios-other">Tap <b>Add to Home Screen</b> <svg class="i share" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M12 8.5v7M8.5 12h7" /></svg> (you may need to tap <b>More</b> first).</li>
+        <li data-for="ios-other">Tap <b>Add</b>. Lakes 3D is now on your home screen; open it from there.</li>
+        <!-- Android: Chrome, Edge, Brave, Opera -->
+        <li data-for="android">Tap the menu <svg class="i share" viewBox="0 0 24 24" aria-label="the menu button"><circle cx="12" cy="5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="19" r="1.6" /></svg> at the top right of the browser.</li>
+        <li data-for="android">Tap <b>Add to home screen</b> or <b>Install app</b>.</li>
+        <li data-for="android">Tap <b>Install</b>. Lakes 3D is now with your apps; open it from there.</li>
+        <!-- Android: Samsung Internet -->
+        <li data-for="samsung">Tap the menu <svg class="i share" viewBox="0 0 24 24" aria-label="the menu button"><path d="M4 7h16M4 12h16M4 17h16" /></svg> at the bottom right.</li>
+        <li data-for="samsung">Tap <b>Add page to</b>, then <b>Home screen</b>.</li>
+        <li data-for="samsung">Tap <b>Add</b>. Open Lakes 3D from your home screen.</li>
+        <!-- Android: Firefox -->
+        <li data-for="android-firefox">Tap the menu <svg class="i share" viewBox="0 0 24 24" aria-label="the menu button"><circle cx="12" cy="5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="19" r="1.6" /></svg>.</li>
+        <li data-for="android-firefox">Tap <b>Add app to Home screen</b> (or <b>Install</b>).</li>
+        <li data-for="android-firefox">Tap <b>Add</b>. Open Lakes 3D from your home screen.</li>
+        <!-- computer: Chrome or Edge -->
+        <li data-for="desktop-chrome">Click the install icon <svg class="i share" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M12 8.5v7M8.5 12h7" /></svg> at the right of the address bar.</li>
+        <li data-for="desktop-chrome">No icon? Open the browser menu <svg class="i share" viewBox="0 0 24 24" aria-label="the menu button"><circle cx="12" cy="5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="19" r="1.6" /></svg> and choose <b>Install Lakes 3D</b> (in Chrome, under <b>Cast, save and share</b>; in Edge, under <b>Apps</b>).</li>
+        <li data-for="desktop-chrome">Click <b>Install</b>. Lakes 3D opens in its own window.</li>
+        <!-- anything else -->
+        <li data-for="other">Open your browser’s menu (<b>⋮</b>, <b>⋯</b> or <b>≡</b>).</li>
+        <li data-for="other">Choose <b>Install app</b>, <b>Add to Home screen</b> or <b>Add to Dock</b>.</li>
+        <li data-for="other">Open Lakes 3D from your home screen or app list.</li>
+      </ol>
+      <p class="install-foot">No app store, no account. It’s the same Lakes 3D, and it updates itself.</p>
+    </dialog>
+
+    <!-- one-tap install offer after saving the map (browsers with an install prompt) -->
+    <dialog id="install-offer" class="ask p" aria-labelledby="install-offer-title">
+      <h2 id="install-offer-title">Install Lakes 3D?</h2>
+      <p class="install-lead">Your map is saved. Installed, Lakes 3D opens like an app and your phone keeps the offline map.</p>
+      <div class="ask-acts">
+        <button type="button" class="plain" data-close>Not now</button>
+        <button id="install-offer-yes" type="button" class="go">Install</button>
+      </div>
+    </dialog>
+
+    <!-- search: places and grid references -->
+    <dialog id="search" class="sheet top p" aria-label="Search places">
+      <div class="search-row">
+        <svg class="i"><use href="#i-search" /></svg>
+        <input id="search-input" type="search" placeholder="Fell, village, tarn or grid reference" autocomplete="off" autocapitalize="off"
+          spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="true" aria-controls="search-results" aria-label="Search places" />
+        <button id="search-clear" type="button" class="plain">Clear</button>
+        <button type="button" class="icon" data-close aria-label="Close search"><svg class="i"><use href="#i-close" /></svg></button>
+      </div>
+      <ul id="search-results" class="rows" role="listbox" aria-label="Results"></ul>
+    </dialog>
+
+    <!-- small prompts: rename, confirm -->
+    <dialog id="ask" class="ask p" aria-labelledby="ask-title">
+      <form method="dialog">
+        <h2 id="ask-title"></h2>
+        <input id="ask-input" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" />
+        <div class="ask-acts">
+          <button type="button" class="plain" data-close>Cancel</button>
+          <button id="ask-ok" value="ok" type="submit" class="go">OK</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- safety notice: must be accepted before first use (src/terms.js) -->
+    <dialog id="terms" class="terms p" aria-labelledby="terms-title" aria-describedby="terms-body">
+      <img class="terms-mark" src="/brand/mark.svg" alt="" width="40" height="41" />
+      <h2 id="terms-title">Before you head out</h2>
+      <div id="terms-body">
+        <p><b>Lakes 3D is a planning aid, not a navigation or safety device.</b></p>
+        <ul>
+          <li>Paths come from OpenStreetMap and can be missing, wrong or out of date. Many scrambles, drops and other hazards are not marked.</li>
+          <li>Heights, steepness, walking times and daylight are estimates. Routes planned here or by an AI assistant can be wrong.</li>
+          <li>Phones fail on the hill: batteries die, GPS positions drift and screens are hard to use in rain and cold.</li>
+          <li>Carry a paper map and compass and know how to use them. Check the weather, tell someone your plans, and turn back if in doubt.</li>
+        </ul>
+        <p>You use Lakes 3D at your own risk and are responsible for your own route, decisions and safety. It is free, provided as it is, with no warranty of any kind.</p>
+        <p class="terms-sos">In an emergency call <b>999</b> or <b>112</b>, ask for <b>Police</b>, then <b>Mountain Rescue</b>.</p>
+      </div>
+      <button id="terms-ok" type="button" class="go">I understand and accept</button>
+    </dialog>
+
+    <div id="toast" class="p" role="status" hidden></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

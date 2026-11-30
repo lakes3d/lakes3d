@@ -1,0 +1,319 @@
+schema_name: Lakes fell map
+schema_description: Walking-focused vector tiles for the Lake District from OpenStreetMap, plus LIDAR contours
+attribution: '&copy; OpenStreetMap contributors, Environment Agency LIDAR (OGL)'
+args:
+  area:
+    default: lakes
+  osm_path: data/raw/osm/cumbria-latest.osm.pbf
+  contours_path: '${ "data/build/contours-" + args.area + ".gpkg" }'
+  maxzoom: 15
+  minzoom: 6
+sources:
+  osm:
+    type: osm
+    local_path: '${ args.osm_path }'
+  contours:
+    type: geopackage
+    local_path: '${ args.contours_path }'
+
+definitions:
+  name_attrs: &name_attrs
+    - key: name
+      tag_value: name
+
+layers:
+  # ---------- areas ----------
+  - id: landcover
+    features:
+      - source: osm
+        geometry: polygon
+        min_zoom: 8
+        min_size: 2
+        include_when:
+          natural: [wood, scrub, heath, grassland, fell, scree, bare_rock, wetland, sand, beach, shingle, moor]
+          landuse: [forest, meadow, grass, farmland, orchard, quarry, residential, farmyard, cemetery, allotments]
+          leisure: [park, golf_course]
+        attributes:
+          - key: kind
+            value:
+              wood: { natural: wood, landuse: forest }
+              scrub: { natural: scrub }
+              heath: { natural: [heath, moor] }
+              fell: { natural: [fell, grassland] }
+              scree: { natural: [scree, shingle] }
+              rock: { natural: bare_rock }
+              bog: { natural: wetland }
+              sand: { natural: [sand, beach] }
+              farmland: { landuse: [meadow, grass, farmland, orchard, farmyard, allotments] }
+              quarry: { landuse: quarry }
+              town: { landuse: residential }
+              park: { leisure: [park, golf_course], landuse: cemetery }
+          - key: wetland
+            tag_value: wetland
+          - key: leaf
+            tag_value: leaf_type
+    tile_post_process:
+      merge_polygons:
+        min_area: 1
+        tolerance: 0.5
+
+  - id: water
+    features:
+      - source: osm
+        geometry: polygon
+        min_zoom: 6
+        min_size: 1
+        include_when:
+          natural: water
+          landuse: reservoir
+          waterway: riverbank
+        attributes:
+          - key: kind
+            value: water
+    tile_post_process:
+      merge_polygons:
+        min_area: 0.5
+        tolerance: 0.3
+
+  - id: water_name
+    features:
+      - source: osm
+        geometry: polygon_point_on_surface
+        min_zoom: 9
+        include_when:
+          natural: water
+          landuse: reservoir
+        exclude_when:
+          name: ''
+        attributes:
+          - key: name
+            tag_value: name
+          - key: area
+            value: '${ feature.area("z0 px") * 1000000.0 }'
+            type: double
+
+  - id: waterway
+    features:
+      - source: osm
+        geometry: line
+        min_zoom:
+          default_value: 13
+          overrides:
+            9: { waterway: river }
+            12: { waterway: [stream, canal] }
+        include_when:
+          waterway: [river, stream, canal, drain, ditch]
+        attributes:
+          - key: kind
+            tag_value: waterway
+          - key: name
+            tag_value: name
+            min_zoom: 13
+
+  # ---------- contours (from LIDAR) ----------
+  - id: contour
+    features:
+      - source: contours
+        geometry: line
+        min_zoom:
+          default_value: 13
+          overrides:
+            11: '${ feature.tags.index == 1 }'
+        attributes:
+          - key: ele
+            tag_value: ele
+            type: integer
+          - key: index
+            tag_value: index
+            type: integer
+
+  # ---------- rock and boundaries ----------
+  - id: rock
+    features:
+      - source: osm
+        geometry: line
+        min_zoom: 12
+        include_when:
+          natural: [cliff, arete, ridge]
+        attributes:
+          - key: kind
+            tag_value: natural
+      - source: osm
+        geometry: polygon
+        min_zoom: 12
+        include_when:
+          natural: cliff
+        attributes:
+          - key: kind
+            value: cliff
+
+  - id: barrier
+    features:
+      - source: osm
+        geometry: line
+        min_zoom: 14
+        include_when:
+          barrier: [wall, dry_stone_wall, fence, hedge, retaining_wall]
+        attributes:
+          - key: kind
+            value:
+              wall: { barrier: [wall, dry_stone_wall, retaining_wall] }
+              fence: { barrier: fence }
+              hedge: { barrier: hedge }
+
+  # ---------- paths and roads ----------
+  - id: path
+    features:
+      - source: osm
+        geometry: line
+        min_zoom:
+          default_value: 13
+          overrides:
+            11: { highway: [bridleway, track] }
+            12: { highway: [path, footway] }
+        include_when:
+          highway: [path, footway, bridleway, track, steps, cycleway]
+        exclude_when:
+          access: [private, 'no']
+        attributes:
+          - key: kind
+            tag_value: highway
+          - key: sac
+            tag_value: sac_scale
+          - key: vis
+            tag_value: trail_visibility
+          - key: row
+            tag_value: designation
+          - key: surface
+            tag_value: surface
+          - key: name
+            tag_value: name
+            min_zoom: 14
+    tile_post_process:
+      merge_line_strings:
+        min_length: 0
+        tolerance: 0.3
+        buffer: 8
+
+  - id: road
+    features:
+      - source: osm
+        geometry: line
+        min_zoom:
+          default_value: 13
+          overrides:
+            6: { highway: [motorway, trunk] }
+            8: { highway: primary }
+            9: { highway: secondary }
+            10: { highway: tertiary }
+            11: { highway: unclassified }
+        include_when:
+          highway: [motorway, motorway_link, trunk, trunk_link, primary, primary_link, secondary, secondary_link, tertiary, tertiary_link, unclassified, residential, service, living_street]
+        attributes:
+          - key: kind
+            value: '${ feature.tags.highway.replace("_link", "") }'
+          - key: name
+            tag_value: name
+            min_zoom: 13
+          - key: ref
+            tag_value: ref
+    tile_post_process:
+      merge_line_strings:
+        min_length: 0
+        tolerance: 0.4
+        buffer: 8
+
+  - id: rail
+    features:
+      - source: osm
+        geometry: line
+        min_zoom: 9
+        include_when:
+          railway: [rail, narrow_gauge, preserved]
+        attributes:
+          - key: kind
+            tag_value: railway
+      - source: osm
+        geometry: line
+        min_zoom: 10
+        include_when:
+          route: ferry
+        attributes:
+          - key: kind
+            value: ferry
+          - key: name
+            tag_value: name
+
+  - id: building
+    features:
+      - source: osm
+        geometry: polygon
+        min_zoom: 14
+        include_when:
+          building: __any__
+
+  # ---------- labels ----------
+  - id: peak
+    features:
+      - source: osm
+        geometry: point
+        min_zoom: 10
+        include_when:
+          natural: [peak, hill]
+        attributes:
+          - key: name
+            tag_value: name
+          - key: ele
+            tag_value: ele
+            type: double
+          - key: kind
+            tag_value: natural
+
+  - id: place
+    features:
+      - source: osm
+        geometry: point
+        min_zoom:
+          default_value: 13
+          overrides:
+            7: { place: town }
+            10: { place: village }
+            12: { place: hamlet }
+        include_when:
+          place: [town, village, hamlet, locality, isolated_dwelling, farm]
+        attributes:
+          - key: name
+            tag_value: name
+          - key: kind
+            tag_value: place
+
+  - id: poi
+    features:
+      - source: osm
+        geometry: point
+        min_zoom: 14
+        include_when:
+          amenity: [parking, toilets, pub, cafe, shelter, drinking_water, mountain_rescue]
+          tourism: [viewpoint, camp_site, information, youth_hostel, alpine_hut, wilderness_hut]
+          man_made: [cairn, survey_point]
+          public_transport: platform
+          highway: bus_stop
+        attributes:
+          - key: kind
+            coalesce:
+              - tag_value: amenity
+              - tag_value: tourism
+              - tag_value: man_made
+              - value: '${ "bus_stop" }'
+          - key: name
+            tag_value: name
+      - source: osm
+        geometry: polygon_point_on_surface
+        min_zoom: 14
+        include_when:
+          amenity: [parking, toilets, pub, cafe, shelter]
+        attributes:
+          - key: kind
+            tag_value: amenity
+          - key: name
+            tag_value: name

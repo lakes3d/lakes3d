@@ -1,0 +1,11 @@
+# built or downloaded, not source
+data/
+tools/
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+app/dist/
+app/public/tiles/
+app/public/licences.txt
+.wrangler/
